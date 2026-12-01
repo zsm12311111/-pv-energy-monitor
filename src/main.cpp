@@ -15,13 +15,13 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 // ===== 引脚（按文档）=====
 #define OLED_SDA  PB7   // OLED SDA
 #define OLED_SCL  PB6   // OLED SCL（INA226 同 I2C1）
-#define BTN_NEXT  PA1   // 下一页按键（低电平触发）
-#define BTN_PREV  PA2   // 上一页按键（低电平触发）
+#define BTN_NEXT  PA1   // 下一页按键
+#define BTN_PREV  PA2   // 上一页按键
 #define ONE_WIRE  PB0   // DS18B20 DQ
 
 // ===== BMS 阈值 =====
-#define V_FULL 4.2f     // 满电电压
-#define V_LOW  3.0f     // 欠压截止电压
+#define V_FULL 4.2f
+#define V_LOW  3.0f
 
 OneWire oneWire(ONE_WIRE);
 DallasTemperature sensors(&oneWire);
@@ -30,7 +30,7 @@ INA226 ina226(0x40);
 int page = 0;
 const int NUM_PAGES = 3;
 
-// ---- 读电池电压：用 INA226 直接测（量程 0~36V，无需分压电阻）----
+// ---- 读电池电压：INA226 直接测（量程 0~36V）----
 float batteryVoltage() {
   return ina226.getBusVoltage();
 }
@@ -48,7 +48,7 @@ bool buttonPressed(int pin) {
   if (digitalRead(pin) == LOW) {
     delay(20);
     if (digitalRead(pin) == LOW) {
-      while (digitalRead(pin) == LOW) delay(10);   // 等松开
+      while (digitalRead(pin) == LOW) delay(10);
       return true;
     }
   }
@@ -67,15 +67,15 @@ void setup() {
   if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
     while (1) { digitalWrite(PC13, !digitalRead(PC13)); delay(150); }
   }
-  digitalWrite(PC13, HIGH);          // 灭板载 LED
+  digitalWrite(PC13, HIGH);
 
   sensors.begin();
-  sensors.setResolution(11);         // 温度 11 位
+  sensors.setResolution(11);
 
-  ina226.begin();                    // INA226 默认 0x40
+  ina226.begin();
   ina226.setMaxCurrentShunt(2.0f, 0.1f);   // 2A 量程，0.1Ω 采样电阻
 
-  Serial.begin(115200);              // USART1：PA9(TX) / PA10(RX)，接 CH340
+  Serial.begin(115200);
 
   display.clearDisplay();
   display.setTextColor(SSD1306_WHITE);
@@ -163,25 +163,21 @@ void drawBmsPage(float v, int soc) {
 }
 
 void loop() {
-  // 采集
   float v = batteryVoltage();
   float i = ina226.getCurrent() * 1000.0f;  // 安培 → 毫安
   sensors.requestTemperatures();
   float t = sensors.getTempCByIndex(0);
   int soc = socPercent(v);
 
-  // 按键翻页
   if (buttonPressed(BTN_NEXT)) page = (page + 1) % NUM_PAGES;
   if (buttonPressed(BTN_PREV)) page = (page - 1 + NUM_PAGES) % NUM_PAGES;
 
-  // 串口导出（电压,电流,温度）
   Serial.print(v, 2);
   Serial.print(F(","));
   Serial.print(i, 0);
   Serial.print(F(","));
   Serial.println(t, 1);
 
-  // BMS 指示：满电常亮、欠压快闪、正常灭
   if (v >= V_FULL) {
     digitalWrite(PC13, LOW);
   } else if (v <= V_LOW) {
@@ -190,7 +186,6 @@ void loop() {
     digitalWrite(PC13, HIGH);
   }
 
-  // 显示
   display.clearDisplay();
   if (page == 0)      drawPowerPage(v, i);
   else if (page == 1) drawTempPage(t, soc);
