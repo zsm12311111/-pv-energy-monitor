@@ -146,7 +146,17 @@ STM32 开发板 + OLED（SSD1306，I2C）+ INA226（电流/电压）+ DS18B20（
 
 ## 实物照片
 
-（待补充）
+![第一次点亮屏幕显示读数](images/screen.jpg)
+
+![第一次根据 EDA 原理图连线](images/wiring.jpg)
+
+![连接光敏模块和杜邦线](images/building.jpg)
+
+![购买的物料](images/parts.jpg)
+
+## 演示视频
+
+- [光敏电阻显示读数演示视频](images/demo.mp4)（点击可在线播放）
 
 ## 实测数据
 
